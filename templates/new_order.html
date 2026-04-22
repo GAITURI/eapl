@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}New Order{% endblock %}
+{% block page_title %}New Order{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title">Find Customer</div></div>
+      <div class="card-body">
+        <input type="text" id="customer-search" placeholder="Search by name or ID…" autocomplete="off"/>
+        <div id="customer-results" style="margin-top:10px;"></div>
+        <div id="customer-info" style="display:none;margin-top:14px;padding:14px;background:var(--amber-soft);border-radius:10px;border:1.5px solid var(--amber);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;font-size:15px;" id="ci-name"></div>
+              <div style="font-size:12px;color:var(--slate);" id="ci-code"></div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px;color:var(--slate);">Current Tab</div>
+              <div style="font-weight:800;font-size:18px;font-family:var(--font-head);" id="ci-balance"></div>
+              <div style="font-size:11px;color:var(--slate);">Available: <span id="ci-avail"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Menu</div></div>
+      <div class="card-body">
+        <input type="text" id="menu-filter" placeholder="Filter items…" style="margin-bottom:12px;"/>
+        {% set categories = menu_items|map(attribute='category')|unique|list %}
+        {% for cat in categories %}
+        <div class="menu-category" data-cat="{{ cat }}">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);margin-bottom:8px;margin-top:14px;">{{ cat }}</div>
+          {% for item in menu_items if item.category == cat %}
+          <div class="menu-row" data-name="{{ item.name|lower }}" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;border:1.5px solid var(--border);margin-bottom:6px;cursor:pointer;transition:.15s;" onclick="addToCart({{ item.id }}, '{{ item.name|replace("'","\\'")|e }}', {{ item.price }})">
+            <div>
+              <div style="font-size:13.5px;font-weight:600;">{{ item.name }}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="font-weight:700;font-size:14px;color:var(--amber-dark);">KSh {{ item.price }}</div>
+              <div style="width:26px;height:26px;background:var(--amber);border-radius:6px;display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--navy);">+</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="position:sticky;top:80px;">
+      <div class="card-header"><div class="card-title">Order Summary</div></div>
+      <div class="card-body">
+        <div id="cart-items" style="min-height:80px;">
+          <p id="cart-empty" style="color:var(--slate);font-size:13px;text-align:center;padding:20px 0;">Add items from the menu →</p>
+        </div>
+        <hr style="border:none;border-top:1.5px solid var(--border);margin:16px 0;"/>
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-head);font-size:20px;font-weight:800;margin-bottom:18px;">
+          <span>Total</span>
+          <span id="cart-total">KSh 0</span>
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <textarea name="notes" id="order-notes" rows="2" placeholder="Any special instructions…"></textarea>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;" onclick="submitOrder()">
+          <i class="fa-solid fa-check"></i> Add to Tab & Close Order
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="order-form" method="POST" action="/orders/new" style="display:none;">
+  <input type="hidden" name="customer_id" id="form-customer-id"/>
+  <input type="hidden" name="notes" id="form-notes"/>
+  <div id="form-items"></div>
+</form>
+
+<script>
+  const cart = {};
+  let selectedCustomer = null;
+
+  // Customer search
+  const csearch = document.getElementById('customer-search');
+  let debounce;
+  csearch.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(async () => {
+      const q = csearch.value.trim();
+      if (q.length < 2) { document.getElementById('customer-results').innerHTML = ''; return; }
+      const res = await fetch('/api/customers/search?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      const el = document.getElementById('customer-results');
+      el.innerHTML = data.map(u => `
+        <div onclick="selectCustomer(${u.id},'${u.name.replace(/'/g,"\\'")}','${u.code}',${u.balance},${u.credit_limit},${u.available_credit})"
+          style="padding:10px 12px;border-radius:8px;border:1.5px solid var(--border);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s;"
+          onmouseover="this.style.borderColor='var(--amber)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div><div style="font-weight:600;font-size:13px;">${u.name}</div><div style="font-size:11px;color:var(--slate);">${u.code}</div></div>
+          <div style="font-size:12px;color:var(--slate);">Tab: <strong>KSh ${u.balance.toLocaleString()}</strong></div>
+        </div>`).join('') || '<div style="color:var(--slate);font-size:13px;padding:8px;">No customers found</div>';
+    }, 250);
+  });
+
+  function selectCustomer(id, name, code, balance, limit, avail) {
+    selectedCustomer = id;
+    document.getElementById('customer-results').innerHTML = '';
+    csearch.value = '';
+    document.getElementById('ci-name').textContent = name;
+    document.getElementById('ci-code').textContent = code;
+    document.getElementById('ci-balance').textContent = 'KSh ' + balance.toLocaleString();
+    document.getElementById('ci-avail').textContent = 'KSh ' + avail.toLocaleString();
+    document.getElementById('customer-info').style.display = 'block';
+  }
+
+  // Menu filter
+  document.getElementById('menu-filter').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.menu-row').forEach(row => {
+      row.style.display = row.dataset.name.includes(q) ? 'flex' : 'none';
+    });
+  });
+
+  function addToCart(id, name, price) {
+    if (!cart[id]) cart[id] = { name, price, qty: 0 };
+    cart[id].qty++;
+    renderCart();
+  }
+
+  function changeQty(id, delta) {
+    cart[id].qty += delta;
+    if (cart[id].qty <= 0) delete cart[id];
+    renderCart();
+  }
+
+  function renderCart() {
+    const items = Object.entries(cart);
+    const el = document.getElementById('cart-items');
+    document.getElementById('cart-empty').style.display = items.length ? 'none' : 'block';
+    const existing = el.querySelectorAll('.cart-row');
+    existing.forEach(e => e.remove());
+    let total = 0;
+    items.forEach(([id, item]) => {
+      total += item.price * item.qty;
+      const row = document.createElement('div');
+      row.className = 'cart-row';
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9;';
+      row.innerHTML = `
+        <div style="font-size:13px;font-weight:500;flex:1;">${item.name}</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="changeQty(${id},-1)" style="width:24px;height:24px;border-radius:6px;border:1.5px solid var(--border);background:white;cursor:pointer;font-weight:700;">−</button>
+          <span style="font-weight:700;font-size:14px;min-width:20px;text-align:center;">${item.qty}</span>
+          <button onclick="changeQty(${id},1)" style="width:24px;height:24px;border-radius:6px;background:var(--amber);border:none;cursor:pointer;font-weight:700;">+</button>
+          <span style="font-size:13px;font-weight:700;color:var(--amber-dark);min-width:70px;text-align:right;">KSh ${(item.price*item.qty).toLocaleString()}</span>
+        </div>`;
+      el.appendChild(row);
+    });
+    document.getElementById('cart-total').textContent = 'KSh ' + total.toLocaleString();
+  }
+
+  function submitOrder() {
+    if (!selectedCustomer) { alert('Please select a customer first.'); return; }
+    const items = Object.entries(cart);
+    if (!items.length) { alert('Add at least one item.'); return; }
+    const form = document.getElementById('order-form');
+    document.getElementById('form-customer-id').value = selectedCustomer;
+    document.getElementById('form-notes').value = document.getElementById('order-notes').value;
+    const container = document.getElementById('form-items');
+    container.innerHTML = '';
+    items.forEach(([id, item]) => {
+      container.innerHTML += `<input type="hidden" name="item_id[]" value="${id}"/>
+        <input type="hidden" name="quantity[]" value="${item.qty}"/>`;
+    });
+    form.submit();
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Menu Items{% endblock %}
+{% block page_title %}Menu Items{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div class="card-title">All Menu Items</div></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td style="font-weight:600;">{{ item.name }}</td>
+            <td style="font-size:12px;color:var(--slate);">{{ item.category or '—' }}</td>
+            <td style="font-weight:700;color:var(--amber-dark);">KSh {{ "{:,.0f}".format(item.price) }}</td>
+            <td>
+              {% if item.is_available %}<span class="badge badge-green">Available</span>
+              {% else %}<span class="badge badge-slate">Unavailable</span>{% endif %}
+            </td>
+            <td style="display:flex;gap:6px;">
+              <form method="POST" action="/menu/{{ item.id }}/toggle">
+                <button type="submit" class="btn btn-outline btn-sm">
+                  {% if item.is_available %}Hide{% else %}Show{% endif %}
+                </button>
+              </form>
+              <form method="POST" action="/menu/{{ item.id }}/delete" onsubmit="return confirm('Delete this item?')">
+                <button type="submit" class="btn btn-danger btn-sm">Del</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--slate);">No items yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="align-self:start;">
+    <div class="card-header"><div class="card-title">Add New Item</div></div>
+    <div class="card-body">
+      <form method="POST" action="/menu/add">
+        <div class="form-group">
+          <label>Item Name</label>
+          <input type="text" name="name" required placeholder="e.g. Ugali & Beef Stew"/>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" name="category" placeholder="e.g. Main, Snack, Drink"/>
+        </div>
+        <div class="form-group">
+          <label>Price (KSh)</label>
+          <input type="number" name="price" required min="1" step="0.5" placeholder="150"/>
+        </div>
+        <div class="form-group">
+          <label>Institution</label>
+          <select name="institution_id">
+            <option value="">— All institutions —</option>
+            {% for inst in institutions %}
+            <option value="{{ inst.id }}">{{ inst.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          <i class="fa-solid fa-plus"></i> Add Item
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

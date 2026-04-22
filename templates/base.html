@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}TabTrack{% endblock %} — Eat Now Pay Later</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+  :root {
+    --amber:      #F5A623;
+    --amber-dark: #C7831A;
+    --amber-soft: #FEF3DC;
+    --green:      #22C55E;
+    --red:        #EF4444;
+    --navy:       #0F172A;
+    --navy-mid:   #1E293B;
+    --navy-light: #334155;
+    --slate:      #64748B;
+    --border:     #E2E8F0;
+    --bg:         #F8FAFC;
+    --white:      #FFFFFF;
+    --sidebar-w:  240px;
+    --radius:     12px;
+    --shadow:     0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg:  0 8px 32px rgba(0,0,0,.12);
+    --font-head:  'Syne', sans-serif;
+    --font-body:  'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--navy); min-height: 100vh; display: flex; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w); min-height: 100vh; background: var(--navy);
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100;
+  }
+  /* collapsed State */
+  body.collapsed .sidebar{transform: translateX(calc(-1 * var(--sidebar-w)));}
+  body.collapsed .main {margin-left: 0;}
+  /* Sidebar transition logic */
+.sidebar {
+  transition: transform 0.3s ease;
+  transform: translateX(0); /* Default: visible */
+}
+
+.main {
+  transition: margin-left 0.3s ease;
+  margin-left: var(--sidebar-w);
+}
+
+/* When the body has 'sidebar-collapsed' class */
+body.sidebar-collapsed .sidebar {
+  transform: translateX(-100%);
+}
+
+body.sidebar-collapsed .main {
+  margin-left: 0;
+}
+
+/* Logout button styling for the topbar */
+.btn-danger-outline {
+  background: transparent;
+  border: 1.5px solid #FEE2E2;
+  color: var(--red);
+  padding: 8px 14px;
+}
+
+.btn-danger-outline:hover {
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+#hamburger {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: var(--navy-light);
+  cursor: pointer;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#hamburger:hover {
+  color: var(--amber);
+}
+  .sidebar-logo {
+    padding: 28px 24px 20px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px; background: var(--amber); border-radius: 10px;
+    display: grid; place-items: center; font-size: 18px;
+  }
+  .sidebar-logo .logo-name {
+    font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--white);
+  }
+  .sidebar-logo .logo-sub {
+    font-size: 10px; color: var(--amber); text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+  }
+  nav { flex: 1; padding: 16px 12px; }
+  .nav-section { font-size: 10px; color: rgba(255,255,255,.35); text-transform: uppercase;
+    letter-spacing: .1em; font-weight: 600; padding: 4px 12px 8px; margin-top: 12px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px;
+    color: rgba(255,255,255,.6); text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: all .18s; margin-bottom: 2px;
+  }
+  .nav-link i { width: 18px; text-align: center; font-size: 13px; }
+  .nav-link:hover { background: rgba(255,255,255,.07); color: var(--white); }
+  .nav-link.active { background: var(--amber); color: var(--navy); font-weight: 700; }
+  .nav-link.active i { color: var(--navy); }
+  .sidebar-footer { padding: 16px 12px 24px; border-top: 1px solid rgba(255,255,255,.07); }
+  .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .user-avatar {
+    width: 34px; height: 34px; background: var(--amber); border-radius: 50%;
+    display: grid; place-items: center; font-family: var(--font-head); font-weight: 800; font-size: 13px; color: var(--navy);
+  }
+  .user-info .user-name { font-size: 13px; font-weight: 600; color: var(--white); }
+  .user-info .user-role { font-size: 11px; color: rgba(255,255,255,.4); text-transform: capitalize; }
+
+  /* ── Main ── */
+  .main { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+  .topbar {
+    height: 64px; background: var(--white); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left {display:flex ;align-items:center;gap:20px; }
+  .menu-toggle {
+    background: none; border:none; font-size:20px; color:var(--navy-light);
+    cursor:pointer; padding: 8px; border-radius: 6px;transition: 0.3s;
+    display: flex; align-items: center;justify-content: center;
+  }
+  .menu-toggle:hover{background: var(--bg); color:var(--amber);}
+  .topbar-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px;
+    border-radius: 8px; font-family: var(--font-body); font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; text-decoration: none; transition: all .15s;
+  }
+  .btn-primary { background: var(--amber); color: var(--navy); }
+  .btn-primary:hover { background: var(--amber-dark); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--navy); }
+  .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+  .btn-danger { background: #FEE2E2; color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: white; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-green { background: #DCFCE7; color: #166534; }
+  .btn-green:hover { background: var(--green); color: white; }
+
+  .content { padding: 32px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--white); border-radius: var(--radius); border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .card-header { padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+  .card-body { padding: 20px 24px 24px; }
+
+  /* ── Stat cards ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius); padding: 22px 24px;
+    border: 1px solid var(--border); box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .stat-card.accent { background: var(--navy); border-color: var(--navy); }
+  .stat-card.accent .stat-label, .stat-card.accent .stat-value { color: white; }
+  .stat-card.amber { background: var(--amber); border-color: var(--amber); }
+  .stat-card.amber .stat-label, .stat-card.amber .stat-value { color: var(--navy); }
+  .stat-label { font-size: 12px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: .05em; }
+  .stat-value { font-family: var(--font-head); font-size: 30px; font-weight: 800; margin: 6px 0 4px; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--slate); }
+  .stat-icon {
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+    font-size: 36px; opacity: .08;
+  }
+  .stat-card.accent .stat-icon, .stat-card.amber .stat-icon { opacity: .15; }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+       color: var(--slate); padding: 10px 16px; text-align: left; background: #F8FAFC;
+       border-bottom: 1px solid var(--border); }
+  td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid #F1F5F9; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #FAFBFC; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .badge-green  { background: #DCFCE7; color: #166534; }
+  .badge-amber  { background: var(--amber-soft); color: var(--amber-dark); }
+  .badge-red    { background: #FEE2E2; color: #991B1B; }
+  .badge-slate  { background: #F1F5F9; color: var(--slate); }
+  .badge-blue   { background: #DBEAFE; color: #1E40AF; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--navy-light); margin-bottom: 6px; }
+  input[type=text], input[type=email], input[type=number], input[type=password],
+  input[type=date], select, textarea {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: var(--font-body); font-size: 14px; color: var(--navy); background: white;
+    transition: border-color .15s; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--amber); }
+
+  /* ── Flash messages ── */
+  .flash { padding: 12px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
+           margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  .flash-success { background: #DCFCE7; color: #166534; }
+  .flash-error   { background: #FEE2E2; color: #991B1B; }
+  .flash-info    { background: #DBEAFE; color: #1E40AF; }
+
+  /* ── Pagination ── */
+  .pagination { display: flex; gap: 6px; margin-top: 20px; }
+  .page-link { padding: 6px 12px; border-radius: 6px; border: 1.5px solid var(--border);
+               font-size: 13px; text-decoration: none; color: var(--navy); transition: .15s; }
+  .page-link:hover, .page-link.active { background: var(--amber); border-color: var(--amber); color: var(--navy); }
+
+  /* ── Progress bar ── */
+  .progress { background: #F1F5F9; border-radius: 999px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 999px; background: var(--amber); transition: width .4s; }
+  .progress-bar.danger { background: var(--red); }
+  .progress-bar.warning { background: #F59E0B; }
+
+  /* ── Grid helpers ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🍽</div>
+    <div>
+      <div class="logo-name">TabTrack</div>
+      <div class="logo-sub">Eat Now · Pay Later</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Main</div>
+    <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-gauge-high"></i> Dashboard
+    </a>
+    <a href="/orders/new" class="nav-link {% if '/orders/new' in request.path %}active{% endif %}">
+      <i class="fa-solid fa-plus-circle"></i> New Order
+    </a>
+    <a href="/orders" class="nav-link {% if request.path == '/orders' %}active{% endif %}">
+      <i class="fa-solid fa-receipt"></i> Orders
+    </a>
+    <div class="nav-section">Finance</div>
+    <a href="/payments/record" class="nav-link {% if '/payments/record' in request.path %}active{% endif %}">
+      <i class="fa-solid fa-money-bill-wave"></i> Record Payment
+    </a>
+    <a href="/payments" class="nav-link {% if request.path == '/payments' %}active{% endif %}">
+      <i class="fa-solid fa-clock-rotate-left"></i> Payment History
+    </a>
+    <div class="nav-section">Reports</div>
+    <a href="/reports/individual" class="nav-link {% if '/reports/individual' in request.path %}active{% endif %}">
+      <i class="fa-solid fa-user-magnifying-glass"></i> Individual Report
+    </a>
+    <a href="/reports/overall" class="nav-link {% if '/reports/overall' in request.path %}active{% endif %}">
+      <i class="fa-solid fa-chart-line"></i> Overall Report
+    </a>
+    <div class="nav-section">Admin</div>
+    <a href="/users" class="nav-link {% if request.path == '/users' %}active{% endif %}">
+      <i class="fa-solid fa-users"></i> Users
+    </a>
+    <a href="/menu" class="nav-link {% if request.path == '/menu' %}active{% endif %}">
+      <i class="fa-solid fa-utensils"></i> Menu Items
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ current_user.full_name[0].upper() }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ current_user.full_name.split()[0] }}</div>
+        <div class="user-role">{{ current_user.role }}</div>
+      </div>
+    </div>
+    <a href="/logout" class="nav-link" style="margin-top:4px;">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </a>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-right">
+      <span style="font-size:13px;color:var(--slate);" class="d-none-mobile">
+        <i class="fa-regular fa-calendar" style="margin-right:5px;"></i>
+        {{ now.strftime('%A, %d %B %Y') if now else '' }}
+      </span>
+      <a href="/orders/new" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Order</a>
+      <a href="/logout" class="btn btn-danger-outline" title="Logout">
+        <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">
+          <i class="fa-solid {% if cat == 'success' %}fa-circle-check{% elif cat == 'error' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+          {{ msg }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<script>
+  const menuToggle=document.getElementById('menuToggle');
+  const body =document.body;
+  menuToggle.addEventListener('click', ()=>{
+    bodu.classList.toggle('collapsed');
+ 
+  // switching icons between hamburger and close if desired
+  const icon = menuToggle.querySelector('i');
+  if(body.classList.contains('collapsed')){
+    icon.classList.replace('fa-bars', 'fa-indent');
+  }else{
+    icon.classList.replace('fa-indent','fa-bars');
+  }
+});
+</script>
+</body>
+</html>

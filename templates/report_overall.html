@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Overall Report{% endblock %}
+{% block page_title %}Overall Report{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-body" style="padding:16px 24px;">
+    <form method="GET" action="/reports/overall" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+      <div class="form-group" style="margin:0;">
+        <label>From</label>
+        <input type="date" name="start" value="{{ start }}"/>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>To</label>
+        <input type="date" name="end" value="{{ end }}"/>
+      </div>
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+      <a href="/reports/overall" class="btn btn-outline">Reset</a>
+    </form>
+  </div>
+</div>
+
+<div class="stats-grid" style="margin-bottom:24px;">
+  <div class="stat-card amber">
+    <div class="stat-label">Total Billed</div>
+    <div class="stat-value">KSh {{ "{:,.0f}".format(total_billed) }}</div>
+    <div class="stat-sub">All closed orders</div>
+    <i class="fa-solid fa-file-invoice-dollar stat-icon"></i>
+  </div>
+  <div class="stat-card accent">
+    <div class="stat-label">Total Collected</div>
+    <div class="stat-value">KSh {{ "{:,.0f}".format(total_paid) }}</div>
+    <div class="stat-sub">All payments received</div>
+    <i class="fa-solid fa-coins stat-icon"></i>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Outstanding</div>
+    <div class="stat-value" style="color:var(--red)">KSh {{ "{:,.0f}".format(total_outstanding) }}</div>
+    <div class="stat-sub">Across all accounts</div>
+    <i class="fa-solid fa-triangle-exclamation stat-icon"></i>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Collection Rate</div>
+    {% set rate = ((total_paid / total_billed * 100)|round(1)) if total_billed > 0 else 0 %}
+    <div class="stat-value" style="color:{% if rate >= 80 %}var(--green){% elif rate >= 50 %}var(--amber-dark){% else %}var(--red){% endif %}">{{ rate }}%</div>
+    <div class="stat-sub">Paid vs billed</div>
+    <i class="fa-solid fa-percent stat-icon"></i>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;">
+  <!-- Daily trend chart -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Daily Order Trend</div></div>
+    <div class="card-body">
+      {% if daily %}
+      {% set max_total = daily|map(attribute='total')|map('float')|max %}
+      <div style="display:flex;align-items:flex-end;gap:4px;height:120px;overflow-x:auto;">
+        {% for d in daily[-20:] %}
+        {% set h = ((d.total|float / (max_total if max_total > 0 else 1)) * 100)|round|int %}
+        <div style="flex:1;min-width:28px;display:flex;flex-direction:column;align-items:center;gap:4px;" title="{{ d.day }}: KSh {{ '{:,.0f}'.format(d.total|float) }}">
+          <div style="font-size:9px;color:var(--slate);">{{ d.count }}</div>
+          <div style="width:100%;background:var(--amber);border-radius:3px 3px 0 0;height:{{ [h,6]|max }}%;opacity:.85;"></div>
+          <div style="font-size:9px;color:var(--slate);white-space:nowrap;">{{ d.day.strftime('%d/%m') if d.day else '' }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--slate);text-align:center;padding:30px 0;">No data yet</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Payment method breakdown -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Payment Methods</div></div>
+    <div class="card-body">
+      {% if method_breakdown %}
+      {% set grand_total = method_breakdown|sum(attribute='total')|float %}
+      {% for m in method_breakdown %}
+      {% set pct = ((m.total|float / grand_total * 100)|round(1)) if grand_total > 0 else 0 %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;">
+          <span style="font-weight:600;text-transform:uppercase;letter-spacing:.05em;">{{ m.method }}</span>
+          <span style="color:var(--slate);">KSh {{ "{:,.0f}".format(m.total) }} ({{ pct }}%)</span>
+        </div>
+        <div class="progress"><div class="progress-bar" style="width:{{ pct }}%;"></div></div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p style="color:var(--slate);text-align:center;padding:30px 0;">No payment data yet</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Top customers -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Top Customers by Spend</div></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Rank</th><th>Customer</th><th>Code</th><th>Total Spend</th></tr></thead>
+        <tbody>
+          {% for i, c in enumerate(top_customers) %}
+          <tr>
+            <td style="font-family:var(--font-head);font-weight:800;color:{% if i==0 %}var(--amber-dark){% else %}var(--slate){% endif %};">
+              #{{ i + 1 }}
+            </td>
+            <td style="font-weight:600;">{{ c.full_name }}</td>
+            <td style="font-size:12px;color:var(--slate);font-family:monospace;">{{ c.user_code }}</td>
+            <td style="font-weight:700;">KSh {{ "{:,.0f}".format(c.total) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--slate);">No data</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Top items -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Top Menu Items</div></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Rank</th><th>Item</th><th>Category</th><th>Orders</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for i, item in enumerate(top_items) %}
+          <tr>
+            <td style="font-family:var(--font-head);font-weight:800;color:{% if i==0 %}var(--amber-dark){% else %}var(--slate){% endif %};">#{{ i+1 }}</td>
+            <td style="font-weight:600;">{{ item.name }}</td>
+            <td style="font-size:12px;color:var(--slate);">{{ item.category or '—' }}</td>
+            <td>{{ item.qty }}</td>
+            <td style="font-weight:600;">KSh {{ "{:,.0f}".format(item.revenue) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;padding:20px;color:var(--slate);">No data</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
